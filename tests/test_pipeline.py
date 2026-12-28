@@ -46,3 +46,18 @@ def test_cli_generer(tmp_path, monkeypatch, capsys):
     cli.main(["generer"])
     assert json.loads(capsys.readouterr().out)["playlists"] == 20
     assert (tmp_path / "brut" / "mpd" / "mpd.slice.0-19.json").exists()
+
+
+def test_attente_des_services():
+    import socket
+
+    import pytest
+
+    serveur = socket.socket()
+    serveur.bind(("127.0.0.1", 0))
+    serveur.listen()
+    cli.attendre_services(f"127.0.0.1:{serveur.getsockname()[1]}", delai=2)
+    port_libre = serveur.getsockname()[1]
+    serveur.close()
+    with pytest.raises(SystemExit):
+        cli.attendre_services(f"127.0.0.1:{port_libre}", delai=1)

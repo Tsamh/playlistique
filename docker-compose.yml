@@ -1,0 +1,39 @@
+# Toute la chaîne en local : un faux Google Cloud Storage, un émulateur BigQuery et le job PySpark.
+#   docker compose up --build        (génère le jeu, transforme, charge, crée les vues)
+#   docker compose run --rm pipeline transformer
+name: playlistique
+
+services:
+  gcs:
+    image: fsouza/fake-gcs-server:1.52.1
+    command: ["-scheme", "http", "-port", "4443", "-public-host", "gcs:4443", "-backend", "filesystem",
+              "-filesystem-root", "/storage"]
+    ports: ["4443:4443"]
+    volumes: ["gcs:/storage"]
+
+  bigquery:
+    image: ghcr.io/goccy/bigquery-emulator:0.6.6
+    platform: linux/amd64
+    command: ["--project=playlistique-local", "--port=9050", "--grpc-port=9060", "--database=/data/bigquery.db"]
+    ports: ["9050:9050"]
+    volumes: ["bigquery:/data"]
+
+  pipeline:
+    build: .
+    depends_on: [gcs, bigquery]
+    environment:
+      GCP_PROJET: playlistique-local
+      GCS_BUCKET: playlistique-lac
+      BQ_DATASET: tendances_musicales
+      DOSSIER_DONNEES: /travail
+      STORAGE_EMULATOR_HOST: http://gcs:4443
+      BIGQUERY_EMULATOR_HOST: http://bigquery:9050
+      NB_SLICES: ${NB_SLICES:-4}
+      TAILLE_SLICE: ${TAILLE_SLICE:-1000}
+      ATTENTE_SERVICES: gcs:4443,bigquery:9050
+    volumes: ["travail:/travail"]
+
+volumes:
+  gcs:
+  bigquery:
+  travail:

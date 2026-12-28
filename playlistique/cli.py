@@ -3,9 +3,27 @@
 from __future__ import annotations
 
 import argparse
+import os
+import socket
+import time
 
 from playlistique import config as cfg
 from playlistique import pipeline
+
+
+def attendre_services(services: str, delai: float = 90) -> None:
+    """Attend que les émulateurs (hôte:port, séparés par des virgules) acceptent les connexions."""
+    for service in filter(None, (s.strip() for s in services.split(","))):
+        hote, port = service.rsplit(":", 1)
+        limite = time.monotonic() + delai
+        while True:
+            try:
+                socket.create_connection((hote, int(port)), timeout=2).close()
+                break
+            except OSError:
+                if time.monotonic() > limite:
+                    raise SystemExit(f"service injoignable : {service}")
+                time.sleep(1)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -19,6 +37,7 @@ def main(argv: list[str] | None = None) -> None:
     sous.add_parser("charger", help="chargement BigQuery des tables de la zone traitée et création des vues")
     sous.add_parser("tout", help="les quatre étapes à la suite")
     a = p.parse_args(argv)
+    attendre_services(os.environ.get("ATTENTE_SERVICES", ""))
     c = cfg.charger()
     if a.commande == "generer":
         pipeline.afficher(pipeline.generer(c))
