@@ -1,0 +1,15 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+donnees/*
+!donnees/.gitkeep
+spark-warehouse/
+metastore_db/
+derby.log
+logs/
+.superpowers/
+docs/superpowers/
