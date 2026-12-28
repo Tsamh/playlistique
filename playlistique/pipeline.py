@@ -10,7 +10,8 @@ from playlistique import generateur
 from playlistique.config import Config
 from playlistique.stockage import Stockage
 
-SQL_VUES = Path(__file__).resolve().parent.parent / "sql" / "vues"
+RACINE = Path(__file__).resolve().parent.parent
+SQL_VUES = RACINE / "sql" / "vues"
 
 
 def generer(config: Config, stockage: Stockage | None = None) -> dict:
@@ -28,6 +29,23 @@ def deposer(config: Config, dossier: str | Path, stockage: Stockage | None = Non
     stockage = stockage or Stockage(config)
     stockage.preparer()
     return len(stockage.deposer(dossier, "brut"))
+
+
+def publier_code(config: Config, stockage: Stockage | None = None) -> list[str]:
+    """Dépose dans code/ le fichier principal du batch Dataproc et le paquet playlistique zippé."""
+    import zipfile
+
+    stockage = stockage or Stockage(config)
+    stockage.preparer()
+    paquet = Path(__file__).resolve().parent
+    with tempfile.TemporaryDirectory() as tmp:
+        dossier = Path(tmp, "code")
+        dossier.mkdir()
+        with zipfile.ZipFile(dossier / "playlistique.zip", "w", zipfile.ZIP_DEFLATED) as z:
+            for f in sorted(paquet.rglob("*.py")):
+                z.write(f, f.relative_to(paquet.parent).as_posix())
+        (dossier / "job_transformation.py").write_bytes((RACINE / "orchestration" / "job_transformation.py").read_bytes())
+        return stockage.deposer(dossier, "code")
 
 
 def transformer(config: Config, stockage: Stockage | None = None, spark=None) -> tuple[dict[str, str], dict[str, int]]:

@@ -1,4 +1,4 @@
-"""Ligne de commande : playlistique <generer|deposer|transformer|charger|tout>."""
+"""Ligne de commande : playlistique <generer|deposer|publier-code|transformer|charger|tout>."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ def main(argv: list[str] | None = None) -> None:
     sous.add_parser("generer", help="jeu simulé au format du Million Playlist Dataset, déposé dans la zone brute")
     d = sous.add_parser("deposer", help="dépose le vrai jeu (dossier avec mpd/ et referentiels/) dans la zone brute")
     d.add_argument("dossier")
+    sous.add_parser("publier-code", help="dépose le job PySpark et le paquet zippé dans gs://<bucket>/code/ pour Dataproc")
     sous.add_parser("transformer", help="nettoyage, enrichissement et agrégations PySpark")
     sous.add_parser("charger", help="chargement BigQuery des tables de la zone traitée et création des vues")
     sous.add_parser("tout", help="les quatre étapes à la suite")
@@ -23,6 +24,8 @@ def main(argv: list[str] | None = None) -> None:
         pipeline.afficher(pipeline.generer(c))
     elif a.commande == "deposer":
         pipeline.afficher({"fichiers": pipeline.deposer(c, a.dossier)})
+    elif a.commande == "publier-code":
+        pipeline.afficher({"fichiers": pipeline.publier_code(c)})
     elif a.commande == "transformer":
         sorties, qualite = pipeline.transformer(c)
         pipeline.afficher({"sorties": sorties, "qualite": qualite})
